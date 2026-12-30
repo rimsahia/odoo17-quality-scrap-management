@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_quality_inspection_user,quality.inspection.user,model_quality_inspection,group_quality_user,1,1,1,0
+access_quality_inspection_manager,quality.inspection.manager,model_quality_inspection,group_quality_manager,1,1,1,1
+access_quality_defect_user,quality.defect.user,model_quality_defect,group_quality_user,1,1,1,0
+access_quality_defect_manager,quality.defect.manager,model_quality_defect,group_quality_manager,1,1,1,1
+access_quality_kpi_summary_user,quality.kpi.summary.user,model_quality_kpi_summary,group_quality_user,1,0,0,0
+access_quality_kpi_summary_manager,quality.kpi.summary.manager,model_quality_kpi_summary,group_quality_manager,1,0,0,0

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Supporting_Analytics"
+                  targetNamespace="http://odoo.example.com/bpmn/quality_scrap_analytics">
+
+  <bpmn:collaboration id="Collab_Analytics">
+    <bpmn:participant id="Pool_Analytics" name="Supporting Decision &amp; Analytics Process (KPI &amp; Continuous Improvement)" processRef="Process_Analytics"/>
+    <bpmn:participant id="Pool_Main_Ref" name="Main Operational Process (See Diagram 1)" processRef="Process_Main_Ref"/>
+    <bpmn:messageFlow id="Msg_From_Main" name="Validated Inspection Records (state = done)" sourceRef="Start_Main_Ext" targetRef="Start_Msg_Received"/>
+    <bpmn:messageFlow id="Msg_To_Main" name="Corrective Action / Threshold Adjustments" sourceRef="Task_Update_Threshold" targetRef="End_Main_Ext"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Main_Ref" isExecutable="false">
+    <bpmn:startEvent id="Start_Main_Ext" name="Inspection Validated"/>
+    <bpmn:endEvent id="End_Main_Ext" name="Apply Feedback to Future Batches"/>
+    <bpmn:sequenceFlow id="Flow_Main_Stub" sourceRef="Start_Main_Ext" targetRef="End_Main_Ext"/>
+  </bpmn:process>
+
+  <bpmn:process id="Process_Analytics" isExecutable="false">
+    <bpmn:startEvent id="Start_Msg_Received" name="Validated Inspection Data Available">
+      <bpmn:outgoing>AFlow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Recv"/>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Task_SQL_KPI" name="Aggregate Weighted KPIs per Product (SQL View: quality.kpi.summary)">
+      <bpmn:incoming>AFlow_1</bpmn:incoming>
+      <bpmn:outgoing>AFlow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="Task_Defect_Analysis" name="Review Defect Breakdown by Type (Tree, Form, Bar Graph)">
+      <bpmn:incoming>AFlow_2</bpmn:incoming>
+      <bpmn:outgoing>AFlow_3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_KPI_Alert" name="Weighted Defect Rate &gt;= Threshold?">
+      <bpmn:incoming>AFlow_3</bpmn:incoming>
+      <bpmn:outgoing>AFlow_Yes</bpmn:outgoing>
+      <bpmn:outgoing>AFlow_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_Root_Cause" name="Investigate Root Causes &amp; Define Corrective Action">
+      <bpmn:incoming>AFlow_Yes</bpmn:incoming>
+      <bpmn:outgoing>AFlow_4</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_Update_Threshold" name="Review/Update Rejection Threshold in Settings (Quality Manager)">
+      <bpmn:incoming>AFlow_4</bpmn:incoming>
+      <bpmn:outgoing>AFlow_5</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:task id="Task_Monitor_OK" name="Continue Monitoring Dashboard (Normal Performance)">
+      <bpmn:incoming>AFlow_No</bpmn:incoming>
+      <bpmn:outgoing>AFlow_6</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gw_End_Merge" name="Merge">
+      <bpmn:incoming>AFlow_5</bpmn:incoming>
+      <bpmn:incoming>AFlow_6</bpmn:incoming>
+      <bpmn:outgoing>AFlow_7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="End_Analytics" name="Analytics Cycle Completed">
+      <bpmn:incoming>AFlow_7</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="AFlow_1" sourceRef="Start_Msg_Received" targetRef="Task_SQL_KPI"/>
+    <bpmn:sequenceFlow id="AFlow_2" sourceRef="Task_SQL_KPI" targetRef="Task_Defect_Analysis"/>
+    <bpmn:sequenceFlow id="AFlow_3" sourceRef="Task_Defect_Analysis" targetRef="Gw_KPI_Alert"/>
+    <bpmn:sequenceFlow id="AFlow_Yes" name="Yes (High Defect Rate)" sourceRef="Gw_KPI_Alert" targetRef="Task_Root_Cause"/>
+    <bpmn:sequenceFlow id="AFlow_No" name="No (Within Target)" sourceRef="Gw_KPI_Alert" targetRef="Task_Monitor_OK"/>
+    <bpmn:sequenceFlow id="AFlow_4" sourceRef="Task_Root_Cause" targetRef="Task_Update_Threshold"/>
+    <bpmn:sequenceFlow id="AFlow_5" sourceRef="Task_Update_Threshold" targetRef="Gw_End_Merge"/>
+    <bpmn:sequenceFlow id="AFlow_6" sourceRef="Task_Monitor_OK" targetRef="Gw_End_Merge"/>
+    <bpmn:sequenceFlow id="AFlow_7" sourceRef="Gw_End_Merge" targetRef="End_Analytics"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Analytics">
+    <bpmndi:BPMNPlane id="BPMNPlane_Analytics" bpmnElement="Collab_Analytics">
+      <bpmndi:BPMNShape id="Shape_Pool_Main_Ref" bpmnElement="Pool_Main_Ref" isHorizontal="true">
+        <dc:Bounds x="80" y="60" width="1220" height="120"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Pool_Analytics" bpmnElement="Pool_Analytics" isHorizontal="true">
+        <dc:Bounds x="80" y="230" width="1220" height="330"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Main_Ext" bpmnElement="Start_Main_Ext">
+        <dc:Bounds x="142" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Main_Ext" bpmnElement="End_Main_Ext">
+        <dc:Bounds x="962" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Msg_Recv" bpmnElement="Start_Msg_Received">
+        <dc:Bounds x="142" y="342" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SQL" bpmnElement="Task_SQL_KPI">
+        <dc:Bounds x="220" y="320" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Defects" bpmnElement="Task_Defect_Analysis">
+        <dc:Bounds x="415" y="320" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Alert" bpmnElement="Gw_KPI_Alert" isMarkerVisible="true">
+        <dc:Bounds x="615" y="335" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RC" bpmnElement="Task_Root_Cause">
+        <dc:Bounds x="720" y="260" width="155" height="75"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Thresh" bpmnElement="Task_Update_Threshold">
+        <dc:Bounds x="910" y="260" width="155" height="75"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Monitor" bpmnElement="Task_Monitor_OK">
+        <dc:Bounds x="780" y="425" width="180" height="75"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_End" bpmnElement="Gw_End_Merge" isMarkerVisible="true">
+        <dc:Bounds x="1105" y="335" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_A" bpmnElement="End_Analytics">
+        <dc:Bounds x="1195" y="342" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_AFlow_1" bpmnElement="AFlow_1"><di:waypoint x="178" y="360"/><di:waypoint x="220" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_2" bpmnElement="AFlow_2"><di:waypoint x="375" y="360"/><di:waypoint x="415" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_3" bpmnElement="AFlow_3"><di:waypoint x="570" y="360"/><di:waypoint x="615" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_Yes" bpmnElement="AFlow_Yes"><di:waypoint x="640" y="335"/><di:waypoint x="640" y="298"/><di:waypoint x="720" y="298"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_No" bpmnElement="AFlow_No"><di:waypoint x="640" y="385"/><di:waypoint x="640" y="462"/><di:waypoint x="780" y="462"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_4" bpmnElement="AFlow_4"><di:waypoint x="875" y="298"/><di:waypoint x="910" y="298"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_5" bpmnElement="AFlow_5"><di:waypoint x="1065" y="298"/><di:waypoint x="1130" y="298"/><di:waypoint x="1130" y="335"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_6" bpmnElement="AFlow_6"><di:waypoint x="960" y="462"/><di:waypoint x="1130" y="462"/><di:waypoint x="1130" y="385"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_AFlow_7" bpmnElement="AFlow_7"><di:waypoint x="1155" y="360"/><di:waypoint x="1195" y="360"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_FM" bpmnElement="Msg_From_Main"><di:waypoint x="160" y="138"/><di:waypoint x="160" y="342"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_TM" bpmnElement="Msg_To_Main"><di:waypoint x="980" y="260"/><di:waypoint x="980" y="138"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Main_Stub" bpmnElement="Flow_Main_Stub"><di:waypoint x="178" y="120"/><di:waypoint x="962" y="120"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

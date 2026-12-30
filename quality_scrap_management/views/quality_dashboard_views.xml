@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================================================== -->
+    <!-- QUALITY KPI DASHBOARD VIEWS                           -->
+    <!-- ===================================================== -->
+
+    <!-- KPI Summary List View -->
+    <record id="view_quality_kpi_summary_tree" model="ir.ui.view">
+        <field name="name">quality.kpi.summary.tree</field>
+        <field name="model">quality.kpi.summary</field>
+        <field name="arch" type="xml">
+            <tree string="Weighted Quality KPIs (Validated Batches)"
+                  create="false"
+                  edit="false"
+                  delete="false">
+                <field name="product_id"/>
+                <field name="inspection_count" sum="Total Inspections"/>
+                <field name="total_inspected_qty" sum="Total Inspected"/>
+                <field name="total_accepted_qty" sum="Total Accepted"/>
+                <field name="total_rejected_qty" sum="Total Rejected"/>
+                <field name="weighted_defect_rate"/>
+                <field name="weighted_yield_rate"/>
+                <field name="total_scrap_cost" sum="Total Scrap Cost"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- KPI Summary Graph View -->
+    <record id="view_quality_kpi_summary_graph" model="ir.ui.view">
+        <field name="name">quality.kpi.summary.graph</field>
+        <field name="model">quality.kpi.summary</field>
+        <field name="arch" type="xml">
+            <graph string="Overall Defect Rate by Product (Weighted %)"
+                   type="bar">
+                <field name="product_id"/>
+                <field name="weighted_defect_rate" type="measure"/>
+                <field name="total_scrap_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- KPI Summary Pivot View -->
+    <record id="view_quality_kpi_summary_pivot" model="ir.ui.view">
+        <field name="name">quality.kpi.summary.pivot</field>
+        <field name="model">quality.kpi.summary</field>
+        <field name="arch" type="xml">
+            <pivot string="Quality KPI Pivot">
+                <field name="product_id" type="row"/>
+                <field name="total_inspected_qty" type="measure"/>
+                <field name="total_accepted_qty" type="measure"/>
+                <field name="total_rejected_qty" type="measure"/>
+                <field name="weighted_defect_rate" type="measure"/>
+                <field name="weighted_yield_rate" type="measure"/>
+                <field name="total_scrap_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+
+    <!-- ===================================================== -->
+    <!-- DEFECT BREAKDOWN VIEWS                                -->
+    <!-- ===================================================== -->
+
+    <!-- Defect Breakdown List View -->
+    <record id="view_quality_defect_tree" model="ir.ui.view">
+        <field name="name">quality.defect.tree</field>
+        <field name="model">quality.defect</field>
+        <field name="arch" type="xml">
+            <tree string="Defect Breakdown">
+                <field name="inspection_id"/>
+                <field name="defect_type"/>
+                <field name="quantity" sum="Total Defects"/>
+                <field name="description"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Defect Breakdown Form View -->
+    <record id="view_quality_defect_form" model="ir.ui.view">
+        <field name="name">quality.defect.form</field>
+        <field name="model">quality.defect</field>
+        <field name="arch" type="xml">
+            <form string="Defect Details">
+                <sheet>
+                    <group>
+                        <group string="Inspection Information">
+                            <field name="inspection_id"/>
+                            <field name="defect_type"/>
+                        </group>
+                        <group string="Defect Details">
+                            <field name="quantity"/>
+                            <field name="description"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Defect Distribution Graph View -->
+    <record id="view_quality_defect_graph" model="ir.ui.view">
+        <field name="name">quality.defect.graph</field>
+        <field name="model">quality.defect</field>
+        <field name="arch" type="xml">
+            <graph string="Defect Distribution by Type" type="bar">
+                <field name="defect_type"/>
+                <field name="quantity" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+
+    <!-- ===================================================== -->
+    <!-- WINDOW ACTIONS                                       -->
+    <!-- ===================================================== -->
+
+    <!-- Quality KPI Dashboard Action -->
+    <record id="action_quality_dashboard" model="ir.actions.act_window">
+        <field name="name">Quality KPI Dashboard</field>
+        <field name="res_model">quality.kpi.summary</field>
+        <field name="view_mode">tree,graph,pivot</field>
+    </record>
+
+    <!-- Defect Analysis Action -->
+    <record id="action_quality_defect_analysis" model="ir.actions.act_window">
+        <field name="name">Defect Breakdown</field>
+        <field name="res_model">quality.defect</field>
+        <field name="view_mode">tree,form,graph</field>
+    </record>
+
+</odoo>

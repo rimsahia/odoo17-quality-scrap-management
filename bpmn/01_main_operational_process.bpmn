@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Main_Operational"
+                  targetNamespace="http://odoo.example.com/bpmn/quality_scrap_main">
+
+  <bpmn:collaboration id="Collab_Main">
+    <bpmn:participant id="Pool_Main_Ops" name="Main Operational Process (Manufacturing &amp; Quality Execution)" processRef="Process_Main_Ops"/>
+    <bpmn:participant id="Pool_Analytics_Ext" name="Supporting Decision &amp; Analytics Process (See Diagram 2)" processRef="Process_Analytics_Ref"/>
+    <bpmn:messageFlow id="Msg_Inspection_Data" name="Validated Inspection Data (Accepted/Rejected Qty, Defect Lines, Cost)" sourceRef="Task_Validate_Inspection" targetRef="Start_Analytics_Msg"/>
+    <bpmn:messageFlow id="Msg_Corrective_Feedback" name="Threshold / KPI Feedback &amp; Corrective Directive" sourceRef="End_Analytics_Feedback" targetRef="Task_Receive_Decision"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Analytics_Ref" isExecutable="false">
+    <bpmn:startEvent id="Start_Analytics_Msg" name="Receive Inspection Data">
+      <bpmn:messageEventDefinition id="MsgDef_Start_A"/>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="End_Analytics_Feedback" name="Send Decision / KPI Feedback">
+      <bpmn:messageEventDefinition id="MsgDef_End_A"/>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Ref_Stub" sourceRef="Start_Analytics_Msg" targetRef="End_Analytics_Feedback"/>
+  </bpmn:process>
+
+  <bpmn:process id="Process_Main_Ops" isExecutable="false">
+    <bpmn:startEvent id="Start_MO" name="Manufacturing Order Confirmed (mrp.production)">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:task id="Task_Produce" name="Execute Production Batch">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:userTask id="Task_Create_QC" name="Create Quality Inspection (quality.inspection - Draft)">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_Record_Defects" name="Record Inspected Qty &amp; Defect Breakdown (quality.defect)">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_Compute_KPIs" name="Compute Accepted Qty, Rejected Qty, Defect Rate, Yield &amp; Scrap Cost">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gw_Result" name="Inspection Result?">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_Accepted</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Partial</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_Doc_Action" name="Document Corrective Action (Required for Rejected)">
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rejected_Join</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_Merge_Val" name="Ready to Validate">
+      <bpmn:incoming>Flow_Accepted</bpmn:incoming>
+      <bpmn:incoming>Flow_Partial</bpmn:incoming>
+      <bpmn:incoming>Flow_Rejected_Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_Validate_Inspection" name="Validate Inspection (Lock Record - state = done)">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_Has_Scrap" name="Rejected Qty &gt; 0?">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_Scrap_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Scrap_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_Register_Scrap" name="Register &amp; Validate Scrap Order (stock.scrap)">
+      <bpmn:incoming>Flow_Scrap_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:task id="Task_Receive_Decision" name="Stock Updated: Good Units Available / Scrap Moved">
+      <bpmn:incoming>Flow_Scrap_No</bpmn:incoming>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="End_Main" name="Batch Quality Processing Complete">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_MO" targetRef="Task_Produce"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Produce" targetRef="Task_Create_QC"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_Create_QC" targetRef="Task_Record_Defects"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_Record_Defects" targetRef="Task_Compute_KPIs"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Compute_KPIs" targetRef="Gw_Result"/>
+    <bpmn:sequenceFlow id="Flow_Accepted" name="Accepted (0 defects)" sourceRef="Gw_Result" targetRef="Gw_Merge_Val"/>
+    <bpmn:sequenceFlow id="Flow_Partial" name="Partially Accepted (&lt; threshold)" sourceRef="Gw_Result" targetRef="Gw_Merge_Val"/>
+    <bpmn:sequenceFlow id="Flow_Rejected" name="Rejected (&gt;= threshold)" sourceRef="Gw_Result" targetRef="Task_Doc_Action"/>
+    <bpmn:sequenceFlow id="Flow_Rejected_Join" sourceRef="Task_Doc_Action" targetRef="Gw_Merge_Val"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Gw_Merge_Val" targetRef="Task_Validate_Inspection"/>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_Validate_Inspection" targetRef="Gw_Has_Scrap"/>
+    <bpmn:sequenceFlow id="Flow_Scrap_Yes" name="Yes" sourceRef="Gw_Has_Scrap" targetRef="Task_Register_Scrap"/>
+    <bpmn:sequenceFlow id="Flow_Scrap_No" name="No" sourceRef="Gw_Has_Scrap" targetRef="Task_Receive_Decision"/>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_Register_Scrap" targetRef="Task_Receive_Decision"/>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_Receive_Decision" targetRef="End_Main"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Main">
+    <bpmndi:BPMNPlane id="BPMNPlane_Main" bpmnElement="Collab_Main">
+      <bpmndi:BPMNShape id="Shape_Pool_Main" bpmnElement="Pool_Main_Ops" isHorizontal="true">
+        <dc:Bounds x="80" y="60" width="1540" height="360"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Pool_Analytics_Ext" bpmnElement="Pool_Analytics_Ext" isHorizontal="true">
+        <dc:Bounds x="80" y="470" width="1540" height="120"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_MO" bpmnElement="Start_MO">
+        <dc:Bounds x="132" y="182" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Produce" bpmnElement="Task_Produce">
+        <dc:Bounds x="200" y="160" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Create_QC" bpmnElement="Task_Create_QC">
+        <dc:Bounds x="350" y="160" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Record_Defects" bpmnElement="Task_Record_Defects">
+        <dc:Bounds x="500" y="160" width="130" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Compute_KPIs" bpmnElement="Task_Compute_KPIs">
+        <dc:Bounds x="660" y="160" width="130" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Result" bpmnElement="Gw_Result" isMarkerVisible="true">
+        <dc:Bounds x="820" y="175" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Doc_Action" bpmnElement="Task_Doc_Action">
+        <dc:Bounds x="890" y="290" width="130" height="75"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Merge_Val" bpmnElement="Gw_Merge_Val" isMarkerVisible="true">
+        <dc:Bounds x="1030" y="175" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Validate" bpmnElement="Task_Validate_Inspection">
+        <dc:Bounds x="1110" y="160" width="125" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Has_Scrap" bpmnElement="Gw_Has_Scrap" isMarkerVisible="true">
+        <dc:Bounds x="1265" y="175" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Scrap" bpmnElement="Task_Register_Scrap">
+        <dc:Bounds x="1340" y="285" width="120" height="75"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Receive" bpmnElement="Task_Receive_Decision">
+        <dc:Bounds x="1400" y="160" width="130" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Main" bpmnElement="End_Main">
+        <dc:Bounds x="1555" y="182" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_A_Msg" bpmnElement="Start_Analytics_Msg">
+        <dc:Bounds x="1154" y="512" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_A_Fb" bpmnElement="End_Analytics_Feedback">
+        <dc:Bounds x="1447" y="512" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1"><di:waypoint x="168" y="200"/><di:waypoint x="200" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2"><di:waypoint x="320" y="200"/><di:waypoint x="350" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3"><di:waypoint x="470" y="200"/><di:waypoint x="500" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4"><di:waypoint x="630" y="200"/><di:waypoint x="660" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5"><di:waypoint x="790" y="200"/><di:waypoint x="820" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Accepted" bpmnElement="Flow_Accepted"><di:waypoint x="845" y="175"/><di:waypoint x="845" y="120"/><di:waypoint x="1055" y="120"/><di:waypoint x="1055" y="175"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Partial" bpmnElement="Flow_Partial"><di:waypoint x="870" y="200"/><di:waypoint x="1030" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rejected" bpmnElement="Flow_Rejected"><di:waypoint x="845" y="225"/><di:waypoint x="845" y="328"/><di:waypoint x="890" y="328"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rejected_Join" bpmnElement="Flow_Rejected_Join"><di:waypoint x="1020" y="328"/><di:waypoint x="1055" y="328"/><di:waypoint x="1055" y="225"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6" bpmnElement="Flow_6"><di:waypoint x="1080" y="200"/><di:waypoint x="1110" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7" bpmnElement="Flow_7"><di:waypoint x="1235" y="200"/><di:waypoint x="1265" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Scrap_No" bpmnElement="Flow_Scrap_No"><di:waypoint x="1315" y="200"/><di:waypoint x="1400" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Scrap_Yes" bpmnElement="Flow_Scrap_Yes"><di:waypoint x="1290" y="225"/><di:waypoint x="1290" y="322"/><di:waypoint x="1340" y="322"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8"><di:waypoint x="1460" y="322"/><di:waypoint x="1465" y="240"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9"><di:waypoint x="1530" y="200"/><di:waypoint x="1555" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_1" bpmnElement="Msg_Inspection_Data"><di:waypoint x="1172" y="240"/><di:waypoint x="1172" y="512"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_2" bpmnElement="Msg_Corrective_Feedback"><di:waypoint x="1465" y="512"/><di:waypoint x="1465" y="240"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Ref_Stub" bpmnElement="Flow_Ref_Stub"><di:waypoint x="1190" y="530"/><di:waypoint x="1447" y="530"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_inspection_tree" model="ir.ui.view">
+        <field name="name">quality.inspection.tree</field>
+        <field name="model">quality.inspection</field>
+        <field name="arch" type="xml">
+            <tree string="Quality Inspections"
+                  decoration-success="inspection_result == 'accepted'"
+                  decoration-warning="inspection_result == 'partial'"
+                  decoration-danger="inspection_result == 'rejected'">
+                <field name="name"/>
+                <field name="inspection_date"/>
+                <field name="production_id"/>
+                <field name="product_id"/>
+                <field name="inspected_qty"/>
+                <field name="accepted_qty"/>
+                <field name="rejected_qty"/>
+                <field name="defect_rate"/>
+                <field name="yield_rate"/>
+                <field name="rejection_threshold" optional="hide"/>
+                <field name="scrap_cost"/>
+                <field name="inspection_result" widget="badge"/>
+                <field name="scrap_state" widget="badge" optional="show"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_quality_inspection_form" model="ir.ui.view">
+        <field name="name">quality.inspection.form</field>
+        <field name="model">quality.inspection</field>
+        <field name="arch" type="xml">
+            <form string="Quality Inspection">
+                <header>
+                    <button name="action_validate" type="object" string="Validate Inspection"
+                            class="btn-primary" invisible="state == 'done'"/>
+                    <button name="action_create_scrap" type="object" string="Register &amp; Validate Scrap"
+                            class="btn-secondary" invisible="state != 'done' or rejected_qty == 0 or scrap_id"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            groups="quality_scrap_management.group_quality_manager,base.group_system"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="inspection_result != 'rejected'">
+                        <strong>Batch Rejected:</strong> Defect rate meets or exceeds the configured rejection threshold. Corrective action notes are required to validate.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="inspection_result != 'partial'">
+                        <strong>Partially Accepted:</strong> Defective units detected below the rejection threshold. Validate the inspection and register scrap in inventory.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Production Batch">
+                            <field name="production_id" readonly="state == 'done'"/>
+                            <field name="product_id"/>
+                            <field name="inspector_id" readonly="state == 'done'"/>
+                            <field name="inspection_date" readonly="state == 'done'"/>
+                            <field name="scrap_id" invisible="not scrap_id"/>
+                            <field name="scrap_state" widget="badge" invisible="not scrap_id"/>
+                        </group>
+                        <group string="Quality KPIs">
+                            <field name="inspected_qty" readonly="state == 'done'"/>
+                            <field name="rejection_threshold" readonly="state == 'done'"/>
+                            <field name="accepted_qty"/>
+                            <field name="rejected_qty"/>
+                            <field name="defect_rate"/>
+                            <field name="yield_rate"/>
+                            <field name="scrap_cost"/>
+                            <field name="inspection_result" widget="badge"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Defect Breakdown">
+                            <field name="defect_line_ids" readonly="state == 'done'">
+                                <tree editable="bottom">
+                                    <field name="defect_type"/>
+                                    <field name="quantity"/>
+                                    <field name="description"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Corrective Action">
+                            <field name="corrective_action" readonly="state == 'done'"
+                                   placeholder="Document root cause and containment/corrective action (required for Rejected batches)..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_quality_inspection" model="ir.actions.act_window">
+        <field name="name">Quality Inspections</field>
+        <field name="res_model">quality.inspection</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

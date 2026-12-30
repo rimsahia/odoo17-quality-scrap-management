@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_quality_root" name="Quality Control" sequence="55"
+              groups="quality_scrap_management.group_quality_user"/>
+    <menuitem id="menu_quality_inspections" name="Inspections"
+              parent="menu_quality_root" action="action_quality_inspection" sequence="10"/>
+    <menuitem id="menu_quality_dashboard" name="Quality Dashboard"
+              parent="menu_quality_root" action="action_quality_dashboard" sequence="20"/>
+    <menuitem id="menu_quality_defects" name="Defect Analysis"
+              parent="menu_quality_root" action="action_quality_defect_analysis" sequence="30"/>
+</odoo>

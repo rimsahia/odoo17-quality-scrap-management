@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_qc" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.qc</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="mrp.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='mrp']" position="inside">
+                <block title="Quality Control &amp; Scrap Tracking" name="qc_scrap_settings">
+                    <setting string="Default Rejection Threshold (%)"
+                             help="Inspections with a defect rate equal to or above this percentage are classified as Rejected.">
+                        <field name="qc_rejection_threshold"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_quality_inspection" model="ir.sequence">
+        <field name="name">Quality Inspection</field>
+        <field name="code">quality.inspection</field>
+        <field name="prefix">QC/</field>
+        <field name="padding">4</field>
+    </record>
+</odoo>
