@@ -50,12 +50,12 @@ Both editable `.bpmn` XML files (openable in Camunda Modeler, draw.io, or Bizagi
 1. **Main Operational Process** — `bpmn/01\_main\_operational\_process.bpmn`  
 Covers Manufacturing Order execution, inspection creation, defect recording, KPI computation, result gateway (*Accepted / Partially Accepted / Rejected*), corrective action documentation, inspection validation, and conditional `stock.scrap` inventory move.
 
-!\[Main Operational Process](bpmn/01\_main\_operational\_process.svg)
+![Main Operational Process](./bpmn/01_main_operational_process.svg)
 
 2. **Supporting Decision \& Analytics Process** — `bpmn/02\_supporting\_analytics\_process.bpmn`  
 Covers message reception of validated inspection records, SQL weighted KPI aggregation (`quality.kpi.summary`), defect breakdown review, decision gateway (*Rate >= Threshold?*), root-cause investigation, corrective action, and threshold updates feeding back to operations.
 
-!\[Supporting Decision \& Analytics Process](bpmn/02\_supporting\_analytics\_process.svg)
+![Supporting Decision & Analytics Process](./bpmn/02_supporting_analytics_process.svg)
 
 \---
 
